@@ -297,3 +297,17 @@ Stroke: GRADIENT_RADIAL, stops `#1EDB73` @0 → `rgba(40,47,64,0.4)` @1,
   (обводка), солид = `linear-gradient(c,c)`; box-sizing/border-radius как раньше.
 - Тесты: добавлены `svg.test.ts`, `stops.test.ts`; golden/linear/radial проверяют SVG-структуру
   (decodeURIComponent → содержимое). Итог 37/37.
+
+## Финал v3 — тайлинг и самодостаточная рамка
+
+- **Тайлинг SVG-фона**: у inline-SVG нет внутреннего размера, часть движков размножает
+  его как фон. Фикс: `background-repeat: no-repeat; background-size: 100% 100%;` в
+  combined- и fill-блоках. Проверено рендером (тайлинга нет).
+- **Блок «Gradient border»** (бывший «Stroke (raw gradient)»): голый `url()` не
+  самодостаточен (браузер не ест без свойства). Теперь это готовый сниппет —
+  градиентная рамка через mask: обводка в `border-box`, центр вырезан
+  (`-webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0)` +
+  `mask-composite: exclude`/`-webkit-mask-composite: xor`), прозрачный центр,
+  скругление сохраняется. Вставляется как есть.
+- Итоговый набор блоков codegen: `CSS (fill + border)`, `CSS`/`CSS (fill)`,
+  `Gradient border`, `Figma raw`.
