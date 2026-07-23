@@ -207,4 +207,31 @@ describe("buildNodeCss", () => {
     expect(r.combinedBlock).toContain("border: 2px solid transparent;");
     expect(r.warnings.some((w) => w.indexOf("strokeAlign") >= 0)).toBe(true);
   });
+
+  it("solid-обводка (без градиент-обводки) → border + border-radius в CSS-блоке", () => {
+    const node = {
+      nodeType: "FRAME",
+      width: 209,
+      height: 48,
+      cornerRadius: 24,
+      strokeWeight: 1,
+      fills: [
+        {
+          type: "GRADIENT_LINEAR" as const,
+          gradientStops: [
+            { color: { r: 0.06, g: 0.71, b: 0.575, a: 1 }, position: 0 },
+            { color: { r: 0.027, g: 0.31, b: 0.25, a: 1 }, position: 1 },
+          ],
+          gradientTransform: [[0, 1, 0], [-25, 0, 13]] as any,
+        },
+      ],
+      strokes: [{ type: "SOLID" as const, color: { r: 0.2, g: 0.9, b: 0.6 } }],
+    };
+    const r = buildNodeCss(node);
+    expect(r.hasGradient).toBe(true);
+    expect(r.cssBlock).toContain("border: 1px solid #");
+    expect(r.cssBlock).toContain("border-radius: 24px;");
+    expect(r.cssBlock).toContain("box-sizing: border-box;");
+    expect(r.combinedBlock).toBe("");
+  });
 });

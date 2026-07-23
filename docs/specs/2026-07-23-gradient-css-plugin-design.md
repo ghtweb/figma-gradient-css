@@ -311,3 +311,12 @@ Stroke: GRADIENT_RADIAL, stops `#1EDB73` @0 → `rgba(40,47,64,0.4)` @1,
   скругление сохраняется. Вставляется как есть.
 - Итоговый набор блоков codegen: `CSS (fill + border)`, `CSS`/`CSS (fill)`,
   `Gradient border`, `Figma raw`.
+
+## Финал v4 — солид-обводка и border-radius в CSS-блоке
+
+- Раньше плагин игнорировал **солид-обводку** (обрабатывал только градиентную) —
+  на кнопках с одноцветной рамкой бордер пропадал. Теперь: если у ноды видимая
+  SOLID-обводка и нет градиент-обводки → в CSS-блок добавляется
+  `box-sizing: border-box; border: <strokeWeight>px solid <hex>;`.
+- В CSS-блок (не-TEXT) добавляется `border-radius: <cornerRadius>px;` (когда > 0) —
+  раньше скругление отдавалось только в combined-блоке.

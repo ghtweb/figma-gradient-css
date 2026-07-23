@@ -30,6 +30,9 @@ export function buildNodeCss(node: NodeInput): BuildResult {
   const visFills = node.fills.filter((p) => p.visible !== false);
   const hasGradientFill = visFills.some(isGradient);
 
+  const gradStrokes = node.strokes.filter((p) => p.visible !== false && isGradient(p));
+  const solidStroke = node.strokes.filter((p) => p.visible !== false && p.type === "SOLID")[0];
+
   // Слои заливки для combined-режима (каждый — image, пригодный под background-clip).
   // Солид становится linear-gradient(c,c), т.к. голый цвет нельзя клипнуть к padding-box.
   const padLayers: string[] = [];
@@ -74,6 +77,17 @@ export function buildNodeCss(node: NodeInput): BuildResult {
       decl += "\nbackground-repeat: no-repeat;\nbackground-size: 100% 100%;";
       if (node.nodeType === "TEXT") {
         decl += "\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;";
+      } else {
+        if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
+          decl += "\nborder-radius: " + node.cornerRadius + "px;";
+        }
+        // Солид-обводку отдаём обычным border (градиент-обводка — через combined/рамку).
+        if (solidStroke !== undefined && gradStrokes.length === 0) {
+          const ssp = solidStroke as SolidPaintLike;
+          const sop = typeof ssp.opacity === "number" ? ssp.opacity : 1;
+          const sbw = typeof node.strokeWeight === "number" ? node.strokeWeight : 1;
+          decl += "\nbox-sizing: border-box;\nborder: " + sbw + "px solid " + solidToCss(ssp.color, sop) + ";";
+        }
       }
       cssBlock = decl;
     }
@@ -83,9 +97,8 @@ export function buildNodeCss(node: NodeInput): BuildResult {
     );
   }
 
-  // Обводки-градиенты — отдельным блоком (голые функции).
+  // Обводки-градиенты.
   const strokeCssList: string[] = [];
-  const gradStrokes = node.strokes.filter((p) => p.visible !== false && isGradient(p));
   if (gradStrokes.length > 0) {
     if (degenerate) {
       warnings.push("stroke: вырожденный размер ноды, см. Figma raw");
