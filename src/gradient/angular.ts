@@ -35,6 +35,9 @@ export function angularToCss(paint: GradientPaintLike, w: number, h: number): Cs
     warnings.push("conic-gradient не передаёт эллиптичность/масштаб развёртки: приближено");
   }
 
+  // SVG не умеет conic, поэтому здесь только CSS conic-приближение (не точное на поворот/скос).
+  warnings.push("angular: SVG не поддерживает conic — CSS conic-приближение");
+
   const posX = c.x * 100;
   const posY = c.y * 100;
   const stops = expandStops(paint.gradientStops)

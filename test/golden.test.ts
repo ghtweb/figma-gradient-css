@@ -9,27 +9,35 @@ function stops(pairs: Array<[string, number]>) {
   });
 }
 
-describe("golden linear", () => {
-  it("L1 vertical 90° → 180deg", () => {
+// Реальные трансформы из Luck-Rewards. SVG-вывод точный, поэтому проверяем
+// структуру (linear/radial, endpoints/matrix, цвета) и отсутствие warnings.
+describe("golden linear (SVG)", () => {
+  it("L1 vertical", () => {
     const r = linearToCss(
       { type: "GRADIENT_LINEAR", gradientStops: stops([["#1EDB73", 0], ["#D4FFE7", 1]]), gradientTransform: [[0, 1, 0], [-1, 0, 1]] as any },
       16, 16
     );
-    expect(r.css).toBe("linear-gradient(180deg, #1EDB73 0%, #D4FFE7 100%)");
+    const dec = decodeURIComponent(r.css);
+    expect(dec).toContain("<linearGradient");
+    expect(dec).toContain("x1='0.5'");
+    expect(dec).toContain("x2='0.5'");
+    expect(r.warnings).toEqual([]);
   });
 
-  it("L10 stroke badge линейный → без падения, валидный угол", () => {
+  it("L10 stroke badge линейный", () => {
     const r = linearToCss(
       { type: "GRADIENT_LINEAR", gradientStops: stops([["#005B93", 0], ["#009AF9", 1]]), gradientTransform: [[0, -1, 1], [13.270408, 0, -6.135204]] as any },
       61, 24
     );
-    expect(r.css.startsWith("linear-gradient(")).toBe(true);
+    const dec = decodeURIComponent(r.css);
+    expect(dec.startsWith('url("data:image/svg+xml,')).toBe(true);
+    expect(dec).toContain("<linearGradient");
     expect(r.warnings).toEqual([]);
   });
 });
 
-describe("golden radial", () => {
-  it("R2 axis-aligned → точная строка, без warning", () => {
+describe("golden radial (SVG)", () => {
+  it("R2 axis-aligned → без warnings", () => {
     const r = radialToCss(
       {
         type: "GRADIENT_RADIAL",
@@ -43,13 +51,10 @@ describe("golden radial", () => {
       570, 116
     );
     expect(r.warnings).toEqual([]);
-    expect(
-      r.css.startsWith("radial-gradient(68.04% 100% at 100% 100%, rgba(232, 223, 116, 0.5) 0%,")
-    ).toBe(true);
-    expect(r.css.endsWith("rgba(28, 33, 49, 0) 100%)")).toBe(true);
+    expect(decodeURIComponent(r.css)).toContain("<radialGradient");
   });
 
-  it("R1 glow → warning на поворот, центр 99.89% 100%", () => {
+  it("R1 glow (повёрнут+скошен) → SVG точный, без warnings", () => {
     const r = radialToCss(
       {
         type: "GRADIENT_RADIAL",
@@ -61,7 +66,7 @@ describe("golden radial", () => {
       },
       296, 54
     );
-    expect(r.warnings.length).toBeGreaterThan(0);
-    expect(r.css).toContain("at 99.89% 100%");
+    expect(r.warnings).toEqual([]);
+    expect(decodeURIComponent(r.css)).toContain("gradientTransform='matrix(");
   });
 });

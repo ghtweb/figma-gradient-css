@@ -30,7 +30,7 @@ describe("diamondToCss", () => {
       gradientTransform: [[1, 0, 0], [0, 1, 0]] as any,
     };
     const r = diamondToCss(paint, 100, 100);
-    expect(r.css.startsWith("radial-gradient(")).toBe(true);
+    expect(r.css.startsWith('url("data:image/svg+xml,')).toBe(true);
     expect(r.warnings.some((w) => w.indexOf("diamond") >= 0)).toBe(true);
   });
 });

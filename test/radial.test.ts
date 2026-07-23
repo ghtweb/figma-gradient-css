@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { radialToCss } from "../src/gradient/radial";
 
-describe("radialToCss", () => {
-  it("axis-aligned эллипс (off-diag=0) → точно, без warning (R2)", () => {
+describe("radialToCss (SVG)", () => {
+  it("axis-aligned эллипс → SVG radial, без warnings", () => {
     const paint = {
       type: "GRADIENT_RADIAL" as const,
       opacity: 0.5,
@@ -14,14 +14,14 @@ describe("radialToCss", () => {
     };
     const r = radialToCss(paint, 570, 116);
     expect(r.warnings).toEqual([]);
-    // размер/центр точные; между стопами вставлены промежуточные (fade к прозрачному).
-    expect(
-      r.css.startsWith("radial-gradient(68.04% 100% at 100% 100%, rgba(232, 223, 116, 0.5) 0%,")
-    ).toBe(true);
-    expect(r.css.endsWith("rgba(28, 33, 49, 0) 100%)")).toBe(true);
+    const dec = decodeURIComponent(r.css);
+    expect(dec).toContain("<radialGradient");
+    expect(dec).toContain("gradientTransform='matrix(");
+    expect(dec).toContain("stop-color='rgb(232,223,116)'");
+    expect(dec).toContain("stop-opacity='0.5'");
   });
 
-  it("повёрнутый+скошенный эллипс → warning (R1)", () => {
+  it("повёрнутый+скошенный эллипс → SVG точный, без warnings", () => {
     const paint = {
       type: "GRADIENT_RADIAL" as const,
       gradientStops: [
@@ -31,8 +31,10 @@ describe("radialToCss", () => {
       gradientTransform: [[-0.804153, -0.148524, 1.451821], [0.44858, -0.332922, 0.38482]] as any,
     };
     const r = radialToCss(paint, 296, 54);
-    expect(r.warnings.length).toBeGreaterThan(0);
-    // центр совпадает с Figma-экспортом
-    expect(r.css).toContain("at 99.89% 100%");
+    // SVG сохраняет поворот/скос точно — предупреждения не нужны.
+    expect(r.warnings).toEqual([]);
+    const dec = decodeURIComponent(r.css);
+    expect(dec).toContain("<radialGradient");
+    expect(dec).toContain("gradientTransform='matrix(");
   });
 });
