@@ -46,9 +46,9 @@ figma.codegen.on("generate", (event) => {
     blocks.push({ title: "CSS", language: "CSS", code: warns + "/* CSS не рассчитан, см. Figma raw */" });
   }
 
-  // Голая функция обводки — для ручной сборки.
-  if (built.strokeBlock !== "") {
-    blocks.push({ title: "Stroke (raw gradient)", language: "CSS", code: built.strokeBlock });
+  // Самостоятельная градиентная рамка (готовый сниппет, mask).
+  if (built.strokeStandalone !== "") {
+    blocks.push({ title: "Gradient border", language: "CSS", code: warns + built.strokeStandalone });
   }
 
   blocks.push({ title: "Figma raw", language: "JSON", code: JSON.stringify(readRawGradients(node), null, 2) });

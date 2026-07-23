@@ -19,7 +19,7 @@ export function buildNodeCss(node: NodeInput): BuildResult {
     return {
       hasGradient: false,
       cssBlock: "",
-      strokeBlock: "",
+      strokeStandalone: "",
       combinedBlock: "",
       warnings: ["заливка разная по символам (mixed) — выдели однородный фрагмент"],
     };
@@ -70,6 +70,8 @@ export function buildNodeCss(node: NodeInput): BuildResult {
     if (hasGradientFill) {
       const all = bgColor !== null ? layers.concat([bgColor]) : layers;
       let decl = "background: " + all.join(", ") + ";";
+      // SVG-слои без явного размера тайлятся — фиксируем на весь элемент.
+      decl += "\nbackground-repeat: no-repeat;\nbackground-size: 100% 100%;";
       if (node.nodeType === "TEXT") {
         decl += "\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;";
       }
@@ -99,11 +101,10 @@ export function buildNodeCss(node: NodeInput): BuildResult {
       }
     }
   }
-  const strokeBlock = strokeCssList.join(",\n");
-
-  // Совмещённый блок: fill в padding-box + обводка в border-box. Даёт градиентную
-  // границу со скруглением одним элементом. Не для TEXT (граница на тексте бессмысленна).
+  // Совмещённый блок (fill+border, один элемент) и самостоятельная градиентная
+  // рамка (mask). Не для TEXT — граница на тексте бессмысленна.
   let combinedBlock = "";
+  let strokeStandalone = "";
   if (strokeCssList.length > 0 && !degenerate && node.nodeType !== "TEXT") {
     const bw = typeof node.strokeWeight === "number" ? node.strokeWeight : 1;
     if (typeof node.strokeWeight !== "number") {
@@ -116,31 +117,57 @@ export function buildNodeCss(node: NodeInput): BuildResult {
       );
     }
 
+    // Общая рамочная часть для обоих блоков.
+    const box: string[] = [];
+    box.push("box-sizing: border-box;");
+    box.push("border: " + bw + "px solid transparent;");
+    if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
+      box.push("border-radius: " + node.cornerRadius + "px;");
+    } else if (node.cornerRadius === "MIXED") {
+      warnings.push("радиусы углов разные (mixed) — border-radius не выставлен");
+    }
+
+    const strokeParts: string[] = [];
+    for (let i = 0; i < strokeCssList.length; i++) {
+      strokeParts.push(strokeCssList[i] + " border-box");
+    }
+
+    // combined: fill в padding-box + обводка в border-box.
     const parts: string[] = [];
     for (let i = 0; i < padLayers.length; i++) {
       parts.push(padLayers[i] + " padding-box");
     }
-    for (let i = 0; i < strokeCssList.length; i++) {
-      parts.push(strokeCssList[i] + " border-box");
+    for (let i = 0; i < strokeParts.length; i++) {
+      parts.push(strokeParts[i]);
     }
+    combinedBlock = box
+      .concat([
+        "background:\n  " + parts.join(",\n  ") + ";",
+        // SVG-слои без явного размера тайлятся — фиксируем на весь элемент.
+        "background-repeat: no-repeat;",
+        "background-size: 100% 100%;",
+      ])
+      .join("\n");
 
-    const lines: string[] = [];
-    lines.push("box-sizing: border-box;");
-    lines.push("border: " + bw + "px solid transparent;");
-    if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-      lines.push("border-radius: " + node.cornerRadius + "px;");
-    } else if (node.cornerRadius === "MIXED") {
-      warnings.push("радиусы углов разные (mixed) — border-radius не выставлен");
-    }
-    lines.push("background:\n  " + parts.join(",\n  ") + ";");
-    combinedBlock = lines.join("\n");
+    // Самостоятельная рамка: обводка в border-box, центр вырезан mask'ом
+    // (прозрачный внутри, скругление сохраняется). Safari требует -webkit-.
+    strokeStandalone = box
+      .concat([
+        "background:\n  " + strokeParts.join(",\n  ") + ";",
+        "background-repeat: no-repeat;",
+        "background-size: 100% 100%;",
+        "-webkit-mask:\n  linear-gradient(#000 0 0) padding-box,\n  linear-gradient(#000 0 0);",
+        "-webkit-mask-composite: xor;",
+        "mask-composite: exclude;",
+      ])
+      .join("\n");
   }
 
   const hasGradient = hasGradientFill || gradStrokes.length > 0;
   return {
     hasGradient: hasGradient,
     cssBlock: cssBlock,
-    strokeBlock: strokeBlock,
+    strokeStandalone: strokeStandalone,
     combinedBlock: combinedBlock,
     warnings: warnings,
   };

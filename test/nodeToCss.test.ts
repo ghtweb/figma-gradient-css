@@ -26,7 +26,7 @@ describe("buildNodeCss", () => {
     const r = buildNodeCss(node);
     expect(r.hasGradient).toBe(true);
     expect(r.cssBlock.startsWith('background: url("data:image/svg+xml,')).toBe(true);
-    expect(r.cssBlock.trimEnd().endsWith(", #1A1E2F;")).toBe(true);
+    expect(r.cssBlock).toContain(", #1A1E2F;");
     expect(r.warnings).toEqual([]); // SVG-radial без приближения
   });
 
@@ -88,7 +88,9 @@ describe("buildNodeCss", () => {
     const r = buildNodeCss(node);
     expect(r.hasGradient).toBe(true);
     expect(r.cssBlock).toBe("");
-    expect(r.strokeBlock).toContain('url("data:image/svg+xml,');
+    expect(r.strokeStandalone).toContain('url("data:image/svg+xml,');
+    expect(r.strokeStandalone).toContain("mask-composite: exclude;");
+    expect(r.strokeStandalone).toContain("border: 1px solid transparent;");
   });
 
   it("невидимые заливки пропускаются", () => {
@@ -154,7 +156,7 @@ describe("buildNodeCss", () => {
     const r = buildNodeCss(node);
     expect(r.cssBlock.startsWith('background: url("data:image/svg+xml,')).toBe(true); // верхний градиент первым (SVG)
     expect(r.cssBlock).toContain("linear-gradient(#FFFFFF, #FFFFFF)");
-    expect(r.cssBlock.trimEnd().endsWith(", #1A1E2F;")).toBe(true);
+    expect(r.cssBlock).toContain(", #1A1E2F;");
   });
 
   const strokeRadial = {

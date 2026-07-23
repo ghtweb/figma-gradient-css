@@ -54,7 +54,8 @@ export interface NodeInput {
 export interface BuildResult {
   hasGradient: boolean;
   cssBlock: string;
-  strokeBlock: string;
+  // Самостоятельная градиентная рамка (mask): прозрачный центр, скругление.
+  strokeStandalone: string;
   // Совмещённый fill+border через padding-box/border-box (когда есть градиент-обводка).
   combinedBlock: string;
   warnings: string[];
