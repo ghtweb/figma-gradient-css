@@ -277,3 +277,23 @@ Stroke: GRADIENT_RADIAL, stops `#1EDB73` @0 → `rgba(40,47,64,0.4)` @1,
   (вырожденная/неизвестная трансформа) в `background` не попадают.
 - **manifest** `editorType: ["figma", "dev"]` — Figma требует `"figma"` для импорта.
 ```
+
+## Финал v2 — inline SVG для linear/radial (после сравнения в браузере)
+
+- **linear/radial → inline SVG data-URI** (`<linearGradient>`/`<radialGradient>`,
+  `gradientUnits="objectBoundingBox"`, `gradientTransform` = матрица Figma). SVG нативно
+  хранит поворот и скос эллипса → пиксель-в-пиксель, БЕЗ варнингов про поворот/скос.
+  Заменяет прежнее axis-aligned приближение radial (экстенты): оно давало видимое
+  расхождение на сильно повёрнутых обводках (~37°). Подтверждено рендером в браузере.
+- `objectBoundingBox` = нормализованное 0..1 пространство ноды (как у Figma),
+  resolution-independent, масштабируется с элементом; хендлы берутся в нормализованном
+  пространстве (без пикселей, без W/H).
+- **expandStops**: промежуточные стопы по прямой (straight-alpha) интерполяции на сегментах,
+  где меняются И цвет, И alpha. Иначе CSS/SVG идут premultiplied и прячут «прозрачный»
+  полутон (синий→прозрачный фиолетовый без фикса виден только синим). На сегментах с
+  постоянной alpha/цветом не трогаем.
+- **angular(conic)/diamond**: SVG их не поддерживает → остаются CSS-приближением + warning.
+- **combined fill+border**: слои-градиенты = SVG `url()` в `padding-box` (fill) и `border-box`
+  (обводка), солид = `linear-gradient(c,c)`; box-sizing/border-radius как раньше.
+- Тесты: добавлены `svg.test.ts`, `stops.test.ts`; golden/linear/radial проверяют SVG-структуру
+  (decodeURIComponent → содержимое). Итог 37/37.
