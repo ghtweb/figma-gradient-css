@@ -1,7 +1,18 @@
 {
   "name": "figma-gradient-css",
   "version": "0.1.0",
+  "description": "Figma Dev Mode codegen-плагин: корректный CSS градиентов (linear/radial через inline SVG), градиентные рамки и стек заливок.",
+  "author": "Ivan Pletnev",
+  "license": "MIT",
   "private": true,
+  "keywords": [
+    "figma",
+    "figma-plugin",
+    "dev-mode",
+    "codegen",
+    "css",
+    "gradient"
+  ],
   "scripts": {
     "build": "node esbuild.config.mjs",
     "watch": "node esbuild.config.mjs --watch",
