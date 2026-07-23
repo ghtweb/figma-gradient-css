@@ -213,7 +213,7 @@ describe("buildNodeCss", () => {
       nodeType: "FRAME",
       width: 209,
       height: 48,
-      cornerRadius: 24,
+      cornerRadius: 8,
       strokeWeight: 1,
       fills: [
         {
@@ -230,7 +230,7 @@ describe("buildNodeCss", () => {
     const r = buildNodeCss(node);
     expect(r.hasGradient).toBe(true);
     expect(r.cssBlock).toContain("border: 1px solid #");
-    expect(r.cssBlock).toContain("border-radius: 24px;");
+    expect(r.cssBlock).toContain("border-radius: 8px;");
     expect(r.cssBlock).toContain("box-sizing: border-box;");
     expect(r.combinedBlock).toBe("");
   });

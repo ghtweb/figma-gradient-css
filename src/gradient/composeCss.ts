@@ -1,6 +1,7 @@
 import { NodeInput, PaintLike, GradientPaintLike, SolidPaintLike } from "./types";
 import { paintToCss } from "./paintToCss";
 import { solidToCss } from "./color";
+import { radiusValue } from "./format";
 
 function isGradient(p: PaintLike): boolean {
   return String(p.type).indexOf("GRADIENT") === 0;
@@ -93,12 +94,16 @@ export function buildComposedCss(layers: NodeInput[]): ComposeResult {
   const hasGradientBorder = borderGradient !== null;
   const hasBorder = hasGradientBorder || borderColor !== null;
 
-  // 3. Максимальный border-radius среди слоёв.
+  // 3. Максимальный border-radius среди слоёв (с размерами слоя — для детекта пилюли).
   let maxR = 0;
+  let maxRW = 0;
+  let maxRH = 0;
   for (let i = 0; i < layers.length; i++) {
     const cr = layers[i].cornerRadius;
     if (typeof cr === "number" && cr > maxR) {
       maxR = cr;
+      maxRW = layers[i].width;
+      maxRH = layers[i].height;
     }
   }
 
@@ -132,7 +137,7 @@ export function buildComposedCss(layers: NodeInput[]): ComposeResult {
     }
   }
   if (maxR > 0) {
-    lines.push("border-radius: " + maxR + "px;");
+    lines.push("border-radius: " + radiusValue(maxR, maxRW, maxRH) + ";");
   }
 
   const allBg: string[] = bgLayers.slice();

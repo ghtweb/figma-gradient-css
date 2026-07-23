@@ -7,6 +7,7 @@ import {
 } from "./types";
 import { paintToCss } from "./paintToCss";
 import { solidToCss } from "./color";
+import { radiusValue } from "./format";
 
 function isGradient(p: PaintLike): boolean {
   return String(p.type).indexOf("GRADIENT") === 0;
@@ -79,7 +80,7 @@ export function buildNodeCss(node: NodeInput): BuildResult {
         decl += "\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;";
       } else {
         if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-          decl += "\nborder-radius: " + node.cornerRadius + "px;";
+          decl += "\nborder-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";";
         }
         // Солид-обводку отдаём обычным border (градиент-обводка — через combined/рамку).
         if (solidStroke !== undefined && gradStrokes.length === 0) {
@@ -135,7 +136,7 @@ export function buildNodeCss(node: NodeInput): BuildResult {
     box.push("box-sizing: border-box;");
     box.push("border: " + bw + "px solid transparent;");
     if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-      box.push("border-radius: " + node.cornerRadius + "px;");
+      box.push("border-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";");
     } else if (node.cornerRadius === "MIXED") {
       warnings.push("радиусы углов разные (mixed) — border-radius не выставлен");
     }

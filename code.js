@@ -259,6 +259,13 @@
     const r = Math.round(x * 100) / 100;
     return String(r === 0 ? 0 : r);
   }
+  function radiusValue(radius, w, h) {
+    const minSide = Math.min(w, h);
+    if (w > 0 && h > 0 && radius >= minSide / 2 - 0.01) {
+      return "999px";
+    }
+    return radius + "px";
+  }
 
   // src/gradient/angular.ts
   function angularToCss(paint, w, h) {
@@ -381,7 +388,7 @@
           decl += "\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;";
         } else {
           if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-            decl += "\nborder-radius: " + node.cornerRadius + "px;";
+            decl += "\nborder-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";";
           }
           if (solidStroke !== void 0 && gradStrokes.length === 0) {
             const ssp = solidStroke;
@@ -429,7 +436,7 @@
       box.push("box-sizing: border-box;");
       box.push("border: " + bw + "px solid transparent;");
       if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-        box.push("border-radius: " + node.cornerRadius + "px;");
+        box.push("border-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";");
       } else if (node.cornerRadius === "MIXED") {
         warnings.push("\u0440\u0430\u0434\u0438\u0443\u0441\u044B \u0443\u0433\u043B\u043E\u0432 \u0440\u0430\u0437\u043D\u044B\u0435 (mixed) \u2014 border-radius \u043D\u0435 \u0432\u044B\u0441\u0442\u0430\u0432\u043B\u0435\u043D");
       }
@@ -542,10 +549,14 @@
     const hasGradientBorder = borderGradient !== null;
     const hasBorder = hasGradientBorder || borderColor !== null;
     let maxR = 0;
+    let maxRW = 0;
+    let maxRH = 0;
     for (let i = 0; i < layers.length; i++) {
       const cr = layers[i].cornerRadius;
       if (typeof cr === "number" && cr > maxR) {
         maxR = cr;
+        maxRW = layers[i].width;
+        maxRH = layers[i].height;
       }
     }
     const clip = hasGradientBorder ? " padding-box" : "";
@@ -574,7 +585,7 @@
       }
     }
     if (maxR > 0) {
-      lines.push("border-radius: " + maxR + "px;");
+      lines.push("border-radius: " + radiusValue(maxR, maxRW, maxRH) + ";");
     }
     const allBg = bgLayers.slice();
     if (hasGradientBorder) {
