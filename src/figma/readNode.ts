@@ -52,6 +52,34 @@ export function readNodeInput(node: SceneNode): NodeInput {
   };
 }
 
+// DFS pre-order (родитель перед детьми = порядок рендера сзади-вперёд).
+// TEXT пропускаем (это контент, не стиль карточки), как и невидимые ноды.
+// Включаем только ноды с видимой заливкой или обводкой.
+export function readSubtree(node: SceneNode): NodeInput[] {
+  const out: NodeInput[] = [];
+  function walk(n: SceneNode): void {
+    if (n.visible === false) {
+      return;
+    }
+    if (n.type !== "TEXT") {
+      const inp = readNodeInput(n);
+      const hasFill = inp.fills !== "MIXED" && inp.fills.some((p) => p.visible !== false);
+      const hasStroke = inp.strokes.some((p) => p.visible !== false);
+      if (hasFill || hasStroke) {
+        out.push(inp);
+      }
+    }
+    const kids = (n as unknown as { children?: SceneNode[] }).children;
+    if (kids !== undefined) {
+      for (let i = 0; i < kids.length; i++) {
+        walk(kids[i]);
+      }
+    }
+  }
+  walk(node);
+  return out;
+}
+
 function collectRaw(paints: unknown, source: "fill" | "stroke"): RawGradient[] {
   const out: RawGradient[] = [];
   if (!paints || paints === figma.mixed) {

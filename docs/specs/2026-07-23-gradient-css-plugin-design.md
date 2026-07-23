@@ -330,3 +330,21 @@ Stroke: GRADIENT_RADIAL, stops `#1EDB73` @0 → `rgba(40,47,64,0.4)` @1,
 - Блок добавляется всегда (в т.ч. когда градиента нет) — плагин не прячет нативку.
 - Итоговый порядок: `CSS (fill + border)` / `CSS`(`(fill)`) / `Gradient border` /
   `Figma raw` / `Figma CSS`.
+
+## Финал v6 — тоггл Compose (сборка из поддерева)
+
+Дизайнеры иногда кладут fill и border на РАЗНЫЕ слои (напр. слой-подложка «рамка»
++ слой «фон» поверх). Плагин работает по одной ноде — по отдельности не собрать.
+
+- Добавлен **codegen-тоггл** «Источник» (`codegenPreferences`, select): `single`
+  (по умолчанию) / `compose`. Значение читается из
+  `figma.codegen.preferences.customSettings["mode"]`.
+- В режиме **compose** плагин обходит поддерево (`readSubtree`, DFS pre-order,
+  без TEXT и невидимых) и собирает один стиль (`buildComposedCss`):
+  - все видимые **fills** со всех слоёв → стек `background` (реверс порядка рендера);
+  - **обводка самого крупного по площади слоя** → border (gradient → border-box,
+    solid → `border: Npx solid #hex`);
+  - `border-radius` = макс. cornerRadius среди слоёв; толщина = strokeWeight слоя-рамки.
+- Рабочий процесс: скопировать карточку, удалить лишние слои (иконки/текст/кнопки),
+  оставить fill- и border-слои, выбрать в Compose. Проверено рендером на card promocode.
+- Блоки в compose: `CSS (composed)` + `Figma raw` (сырьё поддерева) + `Figma CSS`.

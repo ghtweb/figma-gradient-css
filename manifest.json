@@ -5,5 +5,16 @@
   "editorType": ["figma", "dev"],
   "capabilities": ["codegen"],
   "codegenLanguages": [{ "label": "Gradient CSS", "value": "gradient-css" }],
+  "codegenPreferences": [
+    {
+      "itemType": "select",
+      "propertyName": "mode",
+      "label": "Источник",
+      "options": [
+        { "label": "Одна нода", "value": "single", "isDefault": true },
+        { "label": "Всё поддерево (compose)", "value": "compose" }
+      ]
+    }
+  ],
   "main": "code.js"
 }

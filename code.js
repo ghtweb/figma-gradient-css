@@ -34,6 +34,30 @@
       strokeAlign: typeof anyNode.strokeAlign === "string" ? anyNode.strokeAlign : void 0
     };
   }
+  function readSubtree(node) {
+    const out = [];
+    function walk(n) {
+      if (n.visible === false) {
+        return;
+      }
+      if (n.type !== "TEXT") {
+        const inp = readNodeInput(n);
+        const hasFill = inp.fills !== "MIXED" && inp.fills.some((p) => p.visible !== false);
+        const hasStroke = inp.strokes.some((p) => p.visible !== false);
+        if (hasFill || hasStroke) {
+          out.push(inp);
+        }
+      }
+      const kids = n.children;
+      if (kids !== void 0) {
+        for (let i = 0; i < kids.length; i++) {
+          walk(kids[i]);
+        }
+      }
+    }
+    walk(node);
+    return out;
+  }
   function collectRaw(paints, source) {
     const out = [];
     if (!paints || paints === figma.mixed) {
@@ -445,6 +469,128 @@
     };
   }
 
+  // src/gradient/composeCss.ts
+  function isGradient2(p) {
+    return String(p.type).indexOf("GRADIENT") === 0;
+  }
+  function buildComposedCss(layers) {
+    const warnings = [];
+    const fillEntries = [];
+    for (let i = 0; i < layers.length; i++) {
+      const layer = layers[i];
+      if (layer.fills === "MIXED") {
+        warnings.push("\u0441\u043B\u043E\u0439 " + layer.nodeType + ": mixed fills \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u044B");
+        continue;
+      }
+      const vis = layer.fills.filter((p) => p.visible !== false);
+      for (let j = 0; j < vis.length; j++) {
+        const p = vis[j];
+        if (isGradient2(p)) {
+          const r = paintToCss(p, layer.width, layer.height);
+          for (let k = 0; k < r.warnings.length; k++) {
+            warnings.push(r.warnings[k]);
+          }
+          if (r.css !== "") {
+            fillEntries.push({ img: r.css, color: null });
+          }
+        } else if (p.type === "SOLID") {
+          const sp = p;
+          const op = typeof sp.opacity === "number" ? sp.opacity : 1;
+          fillEntries.push({ img: null, color: solidToCss(sp.color, op) });
+        } else if (p.type === "IMAGE") {
+          warnings.push("image-\u0437\u0430\u043B\u0438\u0432\u043A\u0430 \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u0430");
+        }
+      }
+    }
+    fillEntries.reverse();
+    let borderGradient = null;
+    let borderColor = null;
+    let borderWidth = 1;
+    let bestArea = -1;
+    for (let i = 0; i < layers.length; i++) {
+      const layer = layers[i];
+      const vis = layer.strokes.filter((p) => p.visible !== false && (isGradient2(p) || p.type === "SOLID"));
+      if (vis.length === 0) {
+        continue;
+      }
+      const area = layer.width * layer.height;
+      if (area <= bestArea) {
+        continue;
+      }
+      const s = vis[0];
+      const bw = typeof layer.strokeWeight === "number" ? layer.strokeWeight : 1;
+      if (isGradient2(s)) {
+        const r = paintToCss(s, layer.width, layer.height);
+        if (r.css !== "") {
+          for (let k = 0; k < r.warnings.length; k++) {
+            warnings.push("stroke: " + r.warnings[k]);
+          }
+          bestArea = area;
+          borderWidth = bw;
+          borderGradient = r.css;
+          borderColor = null;
+        }
+      } else {
+        const sp = s;
+        const op = typeof sp.opacity === "number" ? sp.opacity : 1;
+        bestArea = area;
+        borderWidth = bw;
+        borderColor = solidToCss(sp.color, op);
+        borderGradient = null;
+      }
+    }
+    const hasGradientBorder = borderGradient !== null;
+    const hasBorder = hasGradientBorder || borderColor !== null;
+    let maxR = 0;
+    for (let i = 0; i < layers.length; i++) {
+      const cr = layers[i].cornerRadius;
+      if (typeof cr === "number" && cr > maxR) {
+        maxR = cr;
+      }
+    }
+    const clip = hasGradientBorder ? " padding-box" : "";
+    const bgLayers = [];
+    let bgColor = null;
+    for (let i = 0; i < fillEntries.length; i++) {
+      const e = fillEntries[i];
+      const isBottom = i === fillEntries.length - 1;
+      if (e.img !== null) {
+        bgLayers.push(e.img + clip);
+      } else if (e.color !== null) {
+        if (isBottom && !hasGradientBorder) {
+          bgColor = e.color;
+        } else {
+          bgLayers.push("linear-gradient(" + e.color + ", " + e.color + ")" + clip);
+        }
+      }
+    }
+    const lines = [];
+    if (hasBorder) {
+      lines.push("box-sizing: border-box;");
+      if (hasGradientBorder) {
+        lines.push("border: " + borderWidth + "px solid transparent;");
+      } else {
+        lines.push("border: " + borderWidth + "px solid " + borderColor + ";");
+      }
+    }
+    if (maxR > 0) {
+      lines.push("border-radius: " + maxR + "px;");
+    }
+    const allBg = bgLayers.slice();
+    if (hasGradientBorder) {
+      allBg.push(borderGradient + " border-box");
+    }
+    if (bgColor !== null) {
+      allBg.push(bgColor);
+    }
+    if (allBg.length > 0) {
+      lines.push("background:\n  " + allBg.join(",\n  ") + ";");
+      lines.push("background-repeat: no-repeat;");
+      lines.push("background-size: 100% 100%;");
+    }
+    return { block: lines.join("\n"), warnings };
+  }
+
   // src/code.ts
   function warningComments(warnings) {
     if (warnings.length === 0) {
@@ -469,32 +615,63 @@
     }
     return lines.join("\n");
   }
-  figma.codegen.on("generate", async (event) => {
-    const node = event.node;
+  function subtreeRaw(node) {
+    let raw = readRawGradients(node);
+    const withFindAll = node;
+    if (typeof withFindAll.findAll === "function") {
+      const kids = withFindAll.findAll(() => true);
+      for (let i = 0; i < kids.length; i++) {
+        raw = raw.concat(readRawGradients(kids[i]));
+      }
+    }
+    return raw;
+  }
+  function singleNodeBlocks(node) {
     const built = buildNodeCss(readNodeInput(node));
     const blocks = [];
     if (!built.hasGradient) {
+      blocks.push({ title: "Gradient CSS", language: "PLAINTEXT", code: "/* \u043D\u0435\u0442 \u0433\u0440\u0430\u0434\u0438\u0435\u043D\u0442\u0430 \u043D\u0430 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0439 \u043D\u043E\u0434\u0435 */" });
+      return blocks;
+    }
+    const warns = warningComments(built.warnings);
+    if (built.combinedBlock !== "") {
+      blocks.push({ title: "CSS (fill + border)", language: "CSS", code: warns + built.combinedBlock });
+    }
+    if (built.cssBlock !== "") {
+      const title = built.combinedBlock !== "" ? "CSS (fill)" : "CSS";
+      blocks.push({ title, language: "CSS", code: warns + built.cssBlock });
+    } else if (built.combinedBlock === "" && built.warnings.length > 0) {
+      blocks.push({ title: "CSS", language: "CSS", code: warns + "/* CSS \u043D\u0435 \u0440\u0430\u0441\u0441\u0447\u0438\u0442\u0430\u043D, \u0441\u043C. Figma raw */" });
+    }
+    if (built.strokeStandalone !== "") {
+      blocks.push({ title: "Gradient border", language: "CSS", code: warns + built.strokeStandalone });
+    }
+    blocks.push({ title: "Figma raw", language: "JSON", code: JSON.stringify(readRawGradients(node), null, 2) });
+    return blocks;
+  }
+  function composeBlocks(node) {
+    const composed = buildComposedCss(readSubtree(node));
+    const warns = warningComments(composed.warnings);
+    const blocks = [];
+    if (composed.block !== "") {
+      blocks.push({ title: "CSS (composed)", language: "CSS", code: warns + composed.block });
+    } else {
       blocks.push({
         title: "Gradient CSS",
         language: "PLAINTEXT",
-        code: "/* \u043D\u0435\u0442 \u0433\u0440\u0430\u0434\u0438\u0435\u043D\u0442\u0430 \u043D\u0430 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0439 \u043D\u043E\u0434\u0435 */"
+        code: warns + "/* \u0432 \u043F\u043E\u0434\u0434\u0435\u0440\u0435\u0432\u0435 \u043D\u0435\u0442 \u0437\u0430\u043B\u0438\u0432\u043E\u043A/\u043E\u0431\u0432\u043E\u0434\u043E\u043A */"
       });
-    } else {
-      const warns = warningComments(built.warnings);
-      if (built.combinedBlock !== "") {
-        blocks.push({ title: "CSS (fill + border)", language: "CSS", code: warns + built.combinedBlock });
-      }
-      if (built.cssBlock !== "") {
-        const title = built.combinedBlock !== "" ? "CSS (fill)" : "CSS";
-        blocks.push({ title, language: "CSS", code: warns + built.cssBlock });
-      } else if (built.combinedBlock === "" && built.warnings.length > 0) {
-        blocks.push({ title: "CSS", language: "CSS", code: warns + "/* CSS \u043D\u0435 \u0440\u0430\u0441\u0441\u0447\u0438\u0442\u0430\u043D, \u0441\u043C. Figma raw */" });
-      }
-      if (built.strokeStandalone !== "") {
-        blocks.push({ title: "Gradient border", language: "CSS", code: warns + built.strokeStandalone });
-      }
-      blocks.push({ title: "Figma raw", language: "JSON", code: JSON.stringify(readRawGradients(node), null, 2) });
     }
+    const raw = subtreeRaw(node);
+    if (raw.length > 0) {
+      blocks.push({ title: "Figma raw", language: "JSON", code: JSON.stringify(raw, null, 2) });
+    }
+    return blocks;
+  }
+  figma.codegen.on("generate", async (event) => {
+    const node = event.node;
+    const mode = figma.codegen.preferences.customSettings["mode"];
+    const blocks = mode === "compose" ? composeBlocks(node) : singleNodeBlocks(node);
     const nativeCss = await node.getCSSAsync();
     const nativeStr = figmaCssToString(nativeCss);
     if (nativeStr !== "") {
