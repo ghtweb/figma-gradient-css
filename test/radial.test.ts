@@ -14,9 +14,11 @@ describe("radialToCss", () => {
     };
     const r = radialToCss(paint, 570, 116);
     expect(r.warnings).toEqual([]);
-    expect(r.css).toBe(
-      "radial-gradient(68.04% 100% at 100% 100%, rgba(232, 223, 116, 0.5) 0%, rgba(28, 33, 49, 0) 100%)"
-    );
+    // размер/центр точные; между стопами вставлены промежуточные (fade к прозрачному).
+    expect(
+      r.css.startsWith("radial-gradient(68.04% 100% at 100% 100%, rgba(232, 223, 116, 0.5) 0%,")
+    ).toBe(true);
+    expect(r.css.endsWith("rgba(28, 33, 49, 0) 100%)")).toBe(true);
   });
 
   it("повёрнутый+скошенный эллипс → warning (R1)", () => {

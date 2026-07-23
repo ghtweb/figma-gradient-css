@@ -1,6 +1,7 @@
 import { GradientPaintLike, CssResult } from "./types";
 import { invert, apply } from "./matrix";
 import { colorToCss } from "./color";
+import { expandStops } from "./stops";
 import { n2 } from "./format";
 
 export function angularToCss(paint: GradientPaintLike, w: number, h: number): CssResult {
@@ -36,7 +37,7 @@ export function angularToCss(paint: GradientPaintLike, w: number, h: number): Cs
 
   const posX = c.x * 100;
   const posY = c.y * 100;
-  const stops = paint.gradientStops
+  const stops = expandStops(paint.gradientStops)
     .map((st) => colorToCss(st.color, op) + " " + n2(st.position * 100) + "%")
     .join(", ");
 

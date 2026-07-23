@@ -1,6 +1,7 @@
 import { GradientPaintLike, CssResult } from "./types";
 import { invert, apply } from "./matrix";
 import { colorToCss } from "./color";
+import { expandStops } from "./stops";
 import { n2 } from "./format";
 
 export function linearToCss(paint: GradientPaintLike, w: number, h: number): CssResult {
@@ -45,7 +46,7 @@ export function linearToCss(paint: GradientPaintLike, w: number, h: number): Css
   const ox = cx - (lineLen / 2) * ux;
   const oy = cy - (lineLen / 2) * uy;
 
-  const stops = paint.gradientStops.map((st) => {
+  const stops = expandStops(paint.gradientStops).map((st) => {
     const px = sx + st.position * dx;
     const py = sy + st.position * dy;
     const f = lineLen === 0 ? st.position : ((px - ox) * ux + (py - oy) * uy) / lineLen;

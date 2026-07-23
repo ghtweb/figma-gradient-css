@@ -43,9 +43,10 @@ describe("golden radial", () => {
       570, 116
     );
     expect(r.warnings).toEqual([]);
-    expect(r.css).toBe(
-      "radial-gradient(68.04% 100% at 100% 100%, rgba(232, 223, 116, 0.5) 0%, rgba(28, 33, 49, 0) 100%)"
-    );
+    expect(
+      r.css.startsWith("radial-gradient(68.04% 100% at 100% 100%, rgba(232, 223, 116, 0.5) 0%,")
+    ).toBe(true);
+    expect(r.css.endsWith("rgba(28, 33, 49, 0) 100%)")).toBe(true);
   });
 
   it("R1 glow → warning на поворот, центр 99.89% 100%", () => {

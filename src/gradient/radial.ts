@@ -1,6 +1,7 @@
 import { GradientPaintLike, CssResult } from "./types";
 import { invert, apply } from "./matrix";
 import { colorToCss } from "./color";
+import { expandStops } from "./stops";
 import { n2 } from "./format";
 
 export function radialToCss(paint: GradientPaintLike, w: number, h: number): CssResult {
@@ -56,7 +57,7 @@ export function radialToCss(paint: GradientPaintLike, w: number, h: number): Css
   const posX = w > 0 ? (cxPx / w) * 100 : 0;
   const posY = h > 0 ? (cyPx / h) * 100 : 0;
 
-  const stops = paint.gradientStops
+  const stops = expandStops(paint.gradientStops)
     .map((st) => colorToCss(st.color, op) + " " + n2(st.position * 100) + "%")
     .join(", ");
 
