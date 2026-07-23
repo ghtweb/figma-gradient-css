@@ -234,4 +234,27 @@ describe("buildNodeCss", () => {
     expect(r.cssBlock).toContain("box-sizing: border-box;");
     expect(r.combinedBlock).toBe("");
   });
+
+  it("чистый fill-градиент (без обводки) → без border-radius", () => {
+    const node = {
+      nodeType: "FRAME",
+      width: 200,
+      height: 100,
+      cornerRadius: 16,
+      fills: [
+        {
+          type: "GRADIENT_LINEAR" as const,
+          gradientStops: [
+            { color: { r: 1, g: 0.8, b: 0, a: 1 }, position: 0 },
+            { color: { r: 0.97, g: 0.6, b: 0, a: 1 }, position: 1 },
+          ],
+          gradientTransform: [[1, 0, 0], [0, 1, 0]] as any,
+        },
+      ],
+      strokes: [],
+    };
+    const r = buildNodeCss(node);
+    expect(r.cssBlock.indexOf("border-radius")).toBe(-1);
+    expect(r.cssBlock.startsWith('background: url("data:image/svg+xml,')).toBe(true);
+  });
 });

@@ -386,15 +386,13 @@
         decl += "\nbackground-repeat: no-repeat;\nbackground-size: 100% 100%;";
         if (node.nodeType === "TEXT") {
           decl += "\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;";
-        } else {
+        } else if (solidStroke !== void 0 && gradStrokes.length === 0) {
+          const ssp = solidStroke;
+          const sop = typeof ssp.opacity === "number" ? ssp.opacity : 1;
+          const sbw = typeof node.strokeWeight === "number" ? node.strokeWeight : 1;
+          decl += "\nbox-sizing: border-box;\nborder: " + sbw + "px solid " + solidToCss(ssp.color, sop) + ";";
           if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
             decl += "\nborder-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";";
-          }
-          if (solidStroke !== void 0 && gradStrokes.length === 0) {
-            const ssp = solidStroke;
-            const sop = typeof ssp.opacity === "number" ? ssp.opacity : 1;
-            const sbw = typeof node.strokeWeight === "number" ? node.strokeWeight : 1;
-            decl += "\nbox-sizing: border-box;\nborder: " + sbw + "px solid " + solidToCss(ssp.color, sop) + ";";
           }
         }
         cssBlock = decl;
@@ -584,7 +582,7 @@
         lines.push("border: " + borderWidth + "px solid " + borderColor + ";");
       }
     }
-    if (maxR > 0) {
+    if (hasBorder && maxR > 0) {
       lines.push("border-radius: " + radiusValue(maxR, maxRW, maxRH) + ";");
     }
     const allBg = bgLayers.slice();

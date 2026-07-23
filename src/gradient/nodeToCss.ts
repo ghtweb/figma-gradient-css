@@ -78,16 +78,15 @@ export function buildNodeCss(node: NodeInput): BuildResult {
       decl += "\nbackground-repeat: no-repeat;\nbackground-size: 100% 100%;";
       if (node.nodeType === "TEXT") {
         decl += "\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;";
-      } else {
+      } else if (solidStroke !== undefined && gradStrokes.length === 0) {
+        // Солид-обводка → border + border-radius. Для чистого fill радиус НЕ навязываем:
+        // border-radius на блоке задаёт потребитель, и он сам обрежет фон.
+        const ssp = solidStroke as SolidPaintLike;
+        const sop = typeof ssp.opacity === "number" ? ssp.opacity : 1;
+        const sbw = typeof node.strokeWeight === "number" ? node.strokeWeight : 1;
+        decl += "\nbox-sizing: border-box;\nborder: " + sbw + "px solid " + solidToCss(ssp.color, sop) + ";";
         if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
           decl += "\nborder-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";";
-        }
-        // Солид-обводку отдаём обычным border (градиент-обводка — через combined/рамку).
-        if (solidStroke !== undefined && gradStrokes.length === 0) {
-          const ssp = solidStroke as SolidPaintLike;
-          const sop = typeof ssp.opacity === "number" ? ssp.opacity : 1;
-          const sbw = typeof node.strokeWeight === "number" ? node.strokeWeight : 1;
-          decl += "\nbox-sizing: border-box;\nborder: " + sbw + "px solid " + solidToCss(ssp.color, sop) + ";";
         }
       }
       cssBlock = decl;

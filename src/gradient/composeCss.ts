@@ -136,7 +136,9 @@ export function buildComposedCss(layers: NodeInput[]): ComposeResult {
       lines.push("border: " + borderWidth + "px solid " + borderColor + ";");
     }
   }
-  if (maxR > 0) {
+  // border-radius только при наличии границы — для чистого стека заливок его
+  // задаёт потребитель на блоке.
+  if (hasBorder && maxR > 0) {
     lines.push("border-radius: " + radiusValue(maxR, maxRW, maxRH) + ";");
   }
 
