@@ -320,3 +320,13 @@ Stroke: GRADIENT_RADIAL, stops `#1EDB73` @0 → `rgba(40,47,64,0.4)` @1,
   `box-sizing: border-box; border: <strokeWeight>px solid <hex>;`.
 - В CSS-блок (не-TEXT) добавляется `border-radius: <cornerRadius>px;` (когда > 0) —
   раньше скругление отдавалось только в combined-блоке.
+
+## Финал v5 — блок «Figma CSS» (нативные стили)
+
+- Codegen-плагин перекрывает нативную секцию кода в Inspect (виден один источник).
+  Чтобы не терять родные стили, плагин последним блоком отдаёт **«Figma CSS»** —
+  результат `node.getCSSAsync()` как есть (layout/паддинги/шрифт/тени/border-radius).
+- Хендлер стал `async` (для этого плагина ограничение «без async» снято).
+- Блок добавляется всегда (в т.ч. когда градиента нет) — плагин не прячет нативку.
+- Итоговый порядок: `CSS (fill + border)` / `CSS`(`(fill)`) / `Gradient border` /
+  `Figma raw` / `Figma CSS`.

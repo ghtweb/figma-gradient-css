@@ -17,7 +17,16 @@ function warningComments(warnings: string[]): string {
   return uniq.map((w) => "/* ⚠ " + w + " */").join("\n") + "\n";
 }
 
-figma.codegen.on("generate", (event) => {
+function figmaCssToString(css: { [k: string]: string }): string {
+  const keys = Object.keys(css);
+  const lines: string[] = [];
+  for (let i = 0; i < keys.length; i++) {
+    lines.push(keys[i] + ": " + css[keys[i]] + ";");
+  }
+  return lines.join("\n");
+}
+
+figma.codegen.on("generate", async (event) => {
   const node = event.node;
   const built = buildNodeCss(readNodeInput(node));
   const blocks: CodegenResult[] = [];
@@ -28,30 +37,37 @@ figma.codegen.on("generate", (event) => {
       language: "PLAINTEXT",
       code: "/* нет градиента на выбранной ноде */",
     });
-    return blocks;
+  } else {
+    const warns = warningComments(built.warnings);
+
+    // Основной результат при наличии градиент-обводки: fill+border одним элементом.
+    if (built.combinedBlock !== "") {
+      blocks.push({ title: "CSS (fill + border)", language: "CSS", code: warns + built.combinedBlock });
+    }
+
+    // Заливка отдельно.
+    if (built.cssBlock !== "") {
+      const title = built.combinedBlock !== "" ? "CSS (fill)" : "CSS";
+      blocks.push({ title: title, language: "CSS", code: warns + built.cssBlock });
+    } else if (built.combinedBlock === "" && built.warnings.length > 0) {
+      blocks.push({ title: "CSS", language: "CSS", code: warns + "/* CSS не рассчитан, см. Figma raw */" });
+    }
+
+    // Самостоятельная градиентная рамка (готовый сниппет, mask).
+    if (built.strokeStandalone !== "") {
+      blocks.push({ title: "Gradient border", language: "CSS", code: warns + built.strokeStandalone });
+    }
+
+    blocks.push({ title: "Figma raw", language: "JSON", code: JSON.stringify(readRawGradients(node), null, 2) });
   }
 
-  const warns = warningComments(built.warnings);
-
-  // Основной результат при наличии градиент-обводки: fill+border одним элементом.
-  if (built.combinedBlock !== "") {
-    blocks.push({ title: "CSS (fill + border)", language: "CSS", code: warns + built.combinedBlock });
+  // Последний блок — нативный CSS, который Figma отдаёт сама (layout/шрифт/тени/радиус
+  // и т.д.); плагин перекрывает нативную секцию, этот блок её возвращает как есть.
+  const nativeCss = await node.getCSSAsync();
+  const nativeStr = figmaCssToString(nativeCss);
+  if (nativeStr !== "") {
+    blocks.push({ title: "Figma CSS", language: "CSS", code: nativeStr });
   }
-
-  // Заливка отдельно.
-  if (built.cssBlock !== "") {
-    const title = built.combinedBlock !== "" ? "CSS (fill)" : "CSS";
-    blocks.push({ title: title, language: "CSS", code: warns + built.cssBlock });
-  } else if (built.combinedBlock === "" && built.warnings.length > 0) {
-    blocks.push({ title: "CSS", language: "CSS", code: warns + "/* CSS не рассчитан, см. Figma raw */" });
-  }
-
-  // Самостоятельная градиентная рамка (готовый сниппет, mask).
-  if (built.strokeStandalone !== "") {
-    blocks.push({ title: "Gradient border", language: "CSS", code: warns + built.strokeStandalone });
-  }
-
-  blocks.push({ title: "Figma raw", language: "JSON", code: JSON.stringify(readRawGradients(node), null, 2) });
 
   return blocks;
 });
