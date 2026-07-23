@@ -1,0 +1,9 @@
+{
+  "name": "Gradient CSS",
+  "id": "gradient-css-dev",
+  "api": "1.0.0",
+  "editorType": ["figma", "dev"],
+  "capabilities": ["codegen"],
+  "codegenLanguages": [{ "label": "Gradient CSS", "value": "gradient-css" }],
+  "main": "code.js"
+}
