@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { colorToCss, solidToCss } from "../src/gradient/color";
-import { n2, radiusValue } from "../src/gradient/format";
+import { n2 } from "../src/gradient/format";
 
 describe("format n2", () => {
   it("режет хвостовые нули", () => {
@@ -8,18 +8,6 @@ describe("format n2", () => {
     expect(n2(68.036)).toBe("68.04");
     expect(n2(50.0)).toBe("50");
     expect(n2(-0.001)).toBe("0");
-  });
-});
-
-describe("radiusValue", () => {
-  it("пилюля (радиус >= половины меньшей стороны) → 999px", () => {
-    expect(radiusValue(12, 37, 18)).toBe("999px"); // 12 >= 9
-    expect(radiusValue(24, 209, 48)).toBe("999px"); // 24 >= 24
-  });
-  it("обычный радиус → точный px", () => {
-    expect(radiusValue(8, 209, 48)).toBe("8px");
-    expect(radiusValue(20, 216, 266)).toBe("20px");
-    expect(radiusValue(12, 296, 54)).toBe("12px");
   });
 });
 

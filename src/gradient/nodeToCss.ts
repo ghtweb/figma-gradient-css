@@ -7,7 +7,6 @@ import {
 } from "./types";
 import { paintToCss } from "./paintToCss";
 import { solidToCss } from "./color";
-import { radiusValue } from "./format";
 
 function isGradient(p: PaintLike): boolean {
   return String(p.type).indexOf("GRADIENT") === 0;
@@ -79,15 +78,12 @@ export function buildNodeCss(node: NodeInput): BuildResult {
       if (node.nodeType === "TEXT") {
         decl += "\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;";
       } else if (solidStroke !== undefined && gradStrokes.length === 0) {
-        // Солид-обводка → border + border-radius. Для чистого fill радиус НЕ навязываем:
-        // border-radius на блоке задаёт потребитель, и он сам обрежет фон.
+        // Солид-обводку отдаём обычным border. Скругление углов — дело border-radius
+        // на элементе, плагин его не навязывает.
         const ssp = solidStroke as SolidPaintLike;
         const sop = typeof ssp.opacity === "number" ? ssp.opacity : 1;
         const sbw = typeof node.strokeWeight === "number" ? node.strokeWeight : 1;
         decl += "\nbox-sizing: border-box;\nborder: " + sbw + "px solid " + solidToCss(ssp.color, sop) + ";";
-        if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-          decl += "\nborder-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";";
-        }
       }
       cssBlock = decl;
     }
@@ -130,15 +126,11 @@ export function buildNodeCss(node: NodeInput): BuildResult {
       );
     }
 
-    // Общая рамочная часть для обоих блоков.
+    // Общая рамочная часть для обоих блоков. border-radius НЕ добавляем —
+    // скругление задаёт элемент, плагин воспроизводит только градиент/обводку.
     const box: string[] = [];
     box.push("box-sizing: border-box;");
     box.push("border: " + bw + "px solid transparent;");
-    if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-      box.push("border-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";");
-    } else if (node.cornerRadius === "MIXED") {
-      warnings.push("радиусы углов разные (mixed) — border-radius не выставлен");
-    }
 
     const strokeParts: string[] = [];
     for (let i = 0; i < strokeCssList.length; i++) {

@@ -259,13 +259,6 @@
     const r = Math.round(x * 100) / 100;
     return String(r === 0 ? 0 : r);
   }
-  function radiusValue(radius, w, h) {
-    const minSide = Math.min(w, h);
-    if (w > 0 && h > 0 && radius >= minSide / 2 - 0.01) {
-      return "999px";
-    }
-    return radius + "px";
-  }
 
   // src/gradient/angular.ts
   function angularToCss(paint, w, h) {
@@ -391,9 +384,6 @@
           const sop = typeof ssp.opacity === "number" ? ssp.opacity : 1;
           const sbw = typeof node.strokeWeight === "number" ? node.strokeWeight : 1;
           decl += "\nbox-sizing: border-box;\nborder: " + sbw + "px solid " + solidToCss(ssp.color, sop) + ";";
-          if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-            decl += "\nborder-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";";
-          }
         }
         cssBlock = decl;
       }
@@ -433,11 +423,6 @@
       const box = [];
       box.push("box-sizing: border-box;");
       box.push("border: " + bw + "px solid transparent;");
-      if (typeof node.cornerRadius === "number" && node.cornerRadius > 0) {
-        box.push("border-radius: " + radiusValue(node.cornerRadius, node.width, node.height) + ";");
-      } else if (node.cornerRadius === "MIXED") {
-        warnings.push("\u0440\u0430\u0434\u0438\u0443\u0441\u044B \u0443\u0433\u043B\u043E\u0432 \u0440\u0430\u0437\u043D\u044B\u0435 (mixed) \u2014 border-radius \u043D\u0435 \u0432\u044B\u0441\u0442\u0430\u0432\u043B\u0435\u043D");
-      }
       const strokeParts = [];
       for (let i = 0; i < strokeCssList.length; i++) {
         strokeParts.push(strokeCssList[i] + " border-box");
@@ -546,17 +531,6 @@
     }
     const hasGradientBorder = borderGradient !== null;
     const hasBorder = hasGradientBorder || borderColor !== null;
-    let maxR = 0;
-    let maxRW = 0;
-    let maxRH = 0;
-    for (let i = 0; i < layers.length; i++) {
-      const cr = layers[i].cornerRadius;
-      if (typeof cr === "number" && cr > maxR) {
-        maxR = cr;
-        maxRW = layers[i].width;
-        maxRH = layers[i].height;
-      }
-    }
     const clip = hasGradientBorder ? " padding-box" : "";
     const bgLayers = [];
     let bgColor = null;
@@ -581,9 +555,6 @@
       } else {
         lines.push("border: " + borderWidth + "px solid " + borderColor + ";");
       }
-    }
-    if (hasBorder && maxR > 0) {
-      lines.push("border-radius: " + radiusValue(maxR, maxRW, maxRH) + ";");
     }
     const allBg = bgLayers.slice();
     if (hasGradientBorder) {

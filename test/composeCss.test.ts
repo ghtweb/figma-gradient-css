@@ -52,7 +52,7 @@ describe("buildComposedCss", () => {
     expect(r.warnings).toEqual([]);
     expect(r.block).toContain("box-sizing: border-box;");
     expect(r.block).toContain("border: 1px solid transparent;"); // gradient border от крупнейшего слоя
-    expect(r.block).toContain("border-radius: 20px;"); // макс. cornerRadius
+    expect(r.block.indexOf("border-radius")).toBe(-1); // скругление задаёт элемент
     expect(r.block).toContain(" padding-box");
     expect(r.block).toContain(" border-box");
     expect(r.block).toContain("background-size: 100% 100%;");
@@ -75,7 +75,7 @@ describe("buildComposedCss", () => {
     ];
     const r = buildComposedCss(layers);
     expect(r.block).toContain("border: 2px solid #FF0000;");
-    expect(r.block).toContain("border-radius: 8px;");
+    expect(r.block.indexOf("border-radius")).toBe(-1);
   });
 
   it("нет слоёв → пустой блок", () => {

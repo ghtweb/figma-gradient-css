@@ -182,7 +182,7 @@ describe("buildNodeCss", () => {
     const r = buildNodeCss(node);
     expect(r.combinedBlock).toContain("box-sizing: border-box;");
     expect(r.combinedBlock).toContain("border: 2px solid transparent;");
-    expect(r.combinedBlock).toContain("border-radius: 12px;");
+    expect(r.combinedBlock.indexOf("border-radius")).toBe(-1); // скругление задаёт элемент
     expect(r.combinedBlock).toContain(" padding-box");
     // обводка (border-box) идёт последним слоем — после всех padding-box.
     const bgStart = r.combinedBlock.indexOf("background:");
@@ -208,7 +208,7 @@ describe("buildNodeCss", () => {
     expect(r.warnings.some((w) => w.indexOf("strokeAlign") >= 0)).toBe(true);
   });
 
-  it("solid-обводка (без градиент-обводки) → border + border-radius в CSS-блоке", () => {
+  it("solid-обводка (без градиент-обводки) → border в CSS-блоке (без border-radius)", () => {
     const node = {
       nodeType: "FRAME",
       width: 209,
@@ -230,7 +230,7 @@ describe("buildNodeCss", () => {
     const r = buildNodeCss(node);
     expect(r.hasGradient).toBe(true);
     expect(r.cssBlock).toContain("border: 1px solid #");
-    expect(r.cssBlock).toContain("border-radius: 8px;");
+    expect(r.cssBlock.indexOf("border-radius")).toBe(-1); // скругление задаёт элемент
     expect(r.cssBlock).toContain("box-sizing: border-box;");
     expect(r.combinedBlock).toBe("");
   });
