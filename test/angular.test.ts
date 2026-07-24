@@ -17,8 +17,8 @@ describe("angularToCss", () => {
     const r = angularToCss(paint, 100, 100);
     expect(r.css.startsWith("conic-gradient(from ")).toBe(true);
     expect(r.css).toContain(" at 50% 50%");
-    expect(r.css).toContain("#FF0000 0%");
-    expect(r.css).toContain("#0000FF 100%");
+    expect(r.css).toContain("#ff0000 0%");
+    expect(r.css).toContain("#0000ff 100%");
   });
 });
 

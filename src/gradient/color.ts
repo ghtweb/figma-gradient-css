@@ -12,7 +12,7 @@ function chan(x: number): number {
 }
 
 function hex2(v: number): string {
-  const s = v.toString(16).toUpperCase();
+  const s = v.toString(16);
   return s.length < 2 ? "0" + s : s;
 }
 

@@ -13,7 +13,7 @@ describe("format n2", () => {
 
 describe("colorToCss", () => {
   it("непрозрачный → hex uppercase", () => {
-    expect(colorToCss({ r: 0.11764706, g: 0.85882354, b: 0.4509804, a: 1 }, 1)).toBe("#1EDB73");
+    expect(colorToCss({ r: 0.11764706, g: 0.85882354, b: 0.4509804, a: 1 }, 1)).toBe("#1edb73");
   });
 
   it("alpha<1 → rgba", () => {
@@ -25,6 +25,6 @@ describe("colorToCss", () => {
   });
 
   it("solidToCss: непрозрачный солид", () => {
-    expect(solidToCss({ r: 0.10196079, g: 0.11764706, b: 0.18431373 }, 1)).toBe("#1A1E2F");
+    expect(solidToCss({ r: 0.10196079, g: 0.11764706, b: 0.18431373 }, 1)).toBe("#1a1e2f");
   });
 });

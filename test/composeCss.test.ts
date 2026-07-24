@@ -74,7 +74,7 @@ describe("buildComposedCss", () => {
       },
     ];
     const r = buildComposedCss(layers);
-    expect(r.block).toContain("border: 2px solid #FF0000;");
+    expect(r.block).toContain("border: 2px solid #ff0000;");
     expect(r.block.indexOf("border-radius")).toBe(-1);
   });
 
