@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Figma Dev Mode codegen-плагин: корректный CSS градиентов (linear/radial через inline SVG), градиентные рамки и стек заливок.",
   "author": "Ivan Pletnev",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "keywords": [
     "figma",
